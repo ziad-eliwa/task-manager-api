@@ -1,7 +1,6 @@
 package app
 
 import (
-	"database/sql"
 	"log"
 	"net/http"
 	"os"
@@ -12,17 +11,18 @@ import (
 
 type Application struct {
 	Logger *log.Logger
-	DB     *mongo.Database
+	DB *mongo.Database
 }
 
 func NewApplication() (*Application, error) {
-	mgDB, err := store.OpenMongoDB()
+
+	logger := log.New(os.Stdout, "", log.Ldate|log.Ltime)
+	
+	mgDB ,err := store.OpenMongoDB()
+
 	if err != nil {
 		return nil, err
 	}
-
-	logger := log.New(os.Stdout, "", log.Ldate|log.Ltime)
-
 	// Object Stores will be here
 
 	// Handlers will be here
@@ -31,10 +31,10 @@ func NewApplication() (*Application, error) {
 
 	app := &Application{
 		Logger: logger,
-		DB:     mgDB,
+		DB: mgDB,
 	}
 
-	return app, err
+	return app, nil
 }
 
 func (app *Application) CheckHealth(w http.ResponseWriter, r *http.Request) {

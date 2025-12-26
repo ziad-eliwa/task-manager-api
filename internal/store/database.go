@@ -3,7 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
-	"time"
+	"os"
 
 	"github.com/ziad-eliwa/task-manager-api/internal/utils"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -11,24 +11,20 @@ import (
 )
 
 func OpenMongoDB() (*mongo.Database, error) {
-	URI := utils.GetConnectionString()
-	clientOption := options.Client().ApplyURI(URI)
+	clientOptions := options.Client().ApplyURI(utils.GetConnectionString())
+	client, err := mongo.Connect(clientOptions)
 
-	clientOption.SetConnectTimeout(30*time.Second)
-	clientOption.SetMaxConnIdleTime(30*time.Second)
-	clientOption.SetMaxConnecting(5)
+	if err != nil {
+		return nil, err 
+	}
 
-	client, err := mongo.Connect(clientOption)
+	err = client.Ping(context.TODO(),nil)
 
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println("Connected to Database...")
 
-	err = client.Ping(context.TODO(), nil)
-
-	if err != nil {
-		return nil, err
-	}
-	return nil, nil
-}
+	fmt.Println("Connected to the database...")
+	dbName := os.Getenv("DBNAME")
+	return client.Database(dbName),nil
+}	
