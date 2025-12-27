@@ -7,6 +7,7 @@ import (
 
 	"github.com/ziad-eliwa/task-manager-api/internal/api"
 	"github.com/ziad-eliwa/task-manager-api/internal/store"
+	"github.com/ziad-eliwa/task-manager-api/internal/utils"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
@@ -49,4 +50,9 @@ func NewApplication() (*Application, error) {
 
 func (app *Application) CheckHealth(w http.ResponseWriter, r *http.Request) {
 	app.Logger.Println("CHECK HEALTH: status is available.")
+}
+
+func (app *Application) HandleUnknownURL(w http.ResponseWriter, r *http.Request) {
+	app.Logger.Println("PAGE NOT FOUND: 404")
+	utils.WriteJSON(w,http.StatusNotFound,utils.Envelope{"Error":"Page Not Found 404"})
 }

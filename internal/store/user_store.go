@@ -34,6 +34,7 @@ func (mgDB *MongoDBUserStore) GetUserByUsername(username string) (*User, error) 
 	filter := bson.D{
 		{Key: "username", Value: username},
 	}
+
 	result := &User{}
 	err := mgDB.MgDB.Collection(utils.Usercollection).FindOne(context.TODO(), filter).Decode(&result)
 	if err != nil {
