@@ -27,10 +27,10 @@ type UserStore interface {
 	CreateUser(user *User) (*User, error)
 	DeleteUserByUsername(username string) (*User, error)
 	UpdateUserInfo(user *User) (*User, error)
-	GetAllTaskByUsername(username string) (*User, error)
-	DeleteTaskbyID(taskID int, username string) (*User, error)
-	GetTaskByID(taskID int, username string) (*User, error)
-	UpdateTask(taskID int, username string) (*User, error)
+	GetAllTaskByUsername(username string) (any, error)
+	DeleteTaskbyID(taskID int, username string) (any, error)
+	GetTaskByID(taskID int, username string) (any, error)
+	UpdateTask(taskID int, username string) (any, error)
 }
 
 type MongoDBUserStore struct {
@@ -104,15 +104,16 @@ func (mgDB *MongoDBUserStore) UpdateUserInfo(user *User) (*User, error) {
 	return updatedUser, nil
 }
 
-func (mgDB *MongoDBUserStore) GetAllTaskByUsername(username string) (*User, error) {
+func (mgDB *MongoDBUserStore) GetAllTaskByUsername(username string) (any, error) {
 	filter := bson.D{
 		{Key: "username", Value: username},
 	}
 	projections := bson.D{
+		{Key: "_id", Value: 0},
 		{Key: "tasks", Value: 1},
 	}
 	opts := options.FindOne().SetProjection(projections)
-	result := &User{}
+	var result any
 	err := mgDB.MgDB.Collection(utils.Usercollection).FindOne(context.TODO(), filter, opts).Decode(&result)
 	if err != nil {
 		if err == mongo.ErrNoDocuments {
@@ -123,14 +124,45 @@ func (mgDB *MongoDBUserStore) GetAllTaskByUsername(username string) (*User, erro
 	return result, nil
 }
 
-func (mgDB *MongoDBUserStore) DeleteTaskbyID(taskID int, username string) (*User, error) {
+func (mgDB *MongoDBUserStore) DeleteTaskbyID(taskID int, username string) (any, error) {
 	return nil, nil
 }
 
-func (mgDB *MongoDBUserStore) UpdateTask(taskID int, username string) (*User, error) {
+func (mgDB *MongoDBUserStore) UpdateTask(taskID int, username string) (any, error) {
 	return nil, nil
 }
 
-func (mgDB *MongoDBUserStore) GetTaskByID(taskID int, username string) (*User, error) {
-	return nil, nil
+func (mgDB *MongoDBUserStore) GetTaskByID(taskID int, username string) (any, error) {
+	pipeline := mongo.Pipeline{
+		{{Key: "$match", Value: bson.M{"username": username}}},
+		{{Key: "$unwind", Value: "$tasks"}},
+		{{Key: "$match", Value: bson.M{"tasks.task_id": taskID}}},
+		{{
+			Key: "$project", Value: bson.D{
+				{Key: "_id", Value: 0},
+				{Key: "task_name", Value: "$tasks.task_name"},
+				{Key: "due_date", Value: "$tasks.due_date"},
+				{Key: "description", Value: "$tasks.description"},
+			},
+		}},
+	}
+
+	cursor, err := mgDB.MgDB.Collection(utils.Usercollection).Aggregate(context.TODO(), pipeline)
+
+	if err != nil {
+		return nil, err
+	}
+
+	var res any
+
+	for cursor.Next(context.TODO()) {
+		err := cursor.Decode(&res)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if res == "" {
+		return nil, fmt.Errorf("No Tasks in here")
+	}
+	return res, nil
 }

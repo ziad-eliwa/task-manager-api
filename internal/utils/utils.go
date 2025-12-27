@@ -44,3 +44,4 @@ func ReadParamString(r *http.Request, param string) (string,error) {
 	}
 	return userName,nil
 }
+

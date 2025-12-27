@@ -18,7 +18,7 @@ func (uh *UserHandler) HandleCreateUser(w http.ResponseWriter, r *http.Request) 
 }
 
 func (uh *UserHandler) HandleGetUserByUsername(w http.ResponseWriter, r *http.Request) {
-	username, err := utils.ReadParamString(r,utils.UsernameParam)
+	username, err := utils.ReadParamString(r, utils.UsernameParam)
 	if err != nil {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Bad Request"})
 		uh.Logger.Printf("ERROR: ReadUserName from request: %v", err)
@@ -33,17 +33,81 @@ func (uh *UserHandler) HandleGetUserByUsername(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	utils.WriteJSON(w, http.StatusAccepted, utils.Envelope{"user": retrievedUser})
+	err = utils.WriteJSON(w, http.StatusAccepted, utils.Envelope{"user": retrievedUser})
+	if err != nil {
+		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
+		uh.Logger.Printf("ERROR: WriteJSON: %v", err)
+		return
+	}
+	uh.Logger.Printf("Tasks were shown for user %v", username)
 }
 
 func (uh *UserHandler) HandleDeleteUserbyUsername(w http.ResponseWriter, r *http.Request) {
 
 }
-func (uh *UserHandler) HandleUpdateUser(w http.ResponseWriter, r *http.Request) {}
-func (uh *UserHandler) HandleGetAllTasksByUsername(w http.ResponseWriter, r *http.Request) {
-	utils.WriteJSON(w,http.StatusAccepted,utils.Envelope{"Result":"Hello"})
+func (uh *UserHandler) HandleUpdateUser(w http.ResponseWriter, r *http.Request) {
+
 }
-func (uh *UserHandler) HandleDeleteTaskByID(w http.ResponseWriter, r *http.Request)        {}
-func (uh *UserHandler) HandleCreateTask(w http.ResponseWriter, r *http.Request)            {}
-func (uh *UserHandler) HandleUpdateTask(w http.ResponseWriter, r *http.Request)           {}
-func (uh *UserHandler) HandleGetTaskByID(w http.ResponseWriter, r *http.Request)           {}
+func (uh *UserHandler) HandleGetAllTasksByUsername(w http.ResponseWriter, r *http.Request) {
+	username, err:= utils.ReadParamString(r,utils.UsernameParam)
+	if err != nil {
+		utils.WriteJSON(w, http.StatusBadRequest,utils.Envelope{"error": "Invalid Username"})
+		uh.Logger.Printf("ERROR: ReadParamString: %v", err)
+		return
+	}
+	
+	Tasks ,err := uh.UserStore.GetAllTaskByUsername(username)
+
+	if err != nil {
+		utils.WriteJSON(w, http.StatusInternalServerError,utils.Envelope{"error": "Internal Server Error"})
+		uh.Logger.Printf("ERROR: UserStore GetAllTaskByUsername: %v", err)
+		return
+	}
+
+	uh.Logger.Printf("Tasks were shown for user %v", username)
+	err = utils.WriteJSON(w,http.StatusAccepted,utils.Envelope{"tasks":Tasks})
+	if err != nil {
+		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
+		uh.Logger.Printf("ERROR: WriteJSON: %v", err)
+		return
+	}
+}
+func (uh *UserHandler) HandleDeleteTaskByID(w http.ResponseWriter, r *http.Request) {
+
+}
+func (uh *UserHandler) HandleCreateTask(w http.ResponseWriter, r *http.Request) {
+
+}
+func (uh *UserHandler) HandleUpdateTask(w http.ResponseWriter, r *http.Request) {
+
+}
+func (uh *UserHandler) HandleGetTaskByID(w http.ResponseWriter, r *http.Request) {
+	taskID, err:= utils.ReadIDParam(r)
+	if err != nil {
+		utils.WriteJSON(w, http.StatusBadRequest,utils.Envelope{"error": "Invalid Username"})
+		uh.Logger.Printf("ERROR: ReadParamString: %v", err)
+		return
+	}
+	username, err:= utils.ReadParamString(r,utils.UsernameParam)
+	if err != nil {
+		utils.WriteJSON(w, http.StatusBadRequest,utils.Envelope{"error": "Invalid Username"})
+		uh.Logger.Printf("ERROR: ReadParamString: %v", err)
+		return
+	}
+	
+	Task ,err := uh.UserStore.GetTaskByID(int(taskID), username)
+
+	if err != nil {
+		utils.WriteJSON(w, http.StatusInternalServerError,utils.Envelope{"error": "Internal Server Error"})
+		uh.Logger.Printf("ERROR: UserStore GetAllTaskByUsername: %v", err)
+		return
+	}
+
+	uh.Logger.Printf("Tasks were shown for user %v", username)
+	err = utils.WriteJSON(w,http.StatusAccepted,utils.Envelope{"tasks":Task})
+	if err != nil {
+		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
+		uh.Logger.Printf("ERROR: WriteJSON: %v", err)
+		return
+	}
+}
