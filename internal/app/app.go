@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/ziad-eliwa/task-manager-api/internal/api"
 	"github.com/ziad-eliwa/task-manager-api/internal/store"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
@@ -12,6 +13,7 @@ import (
 type Application struct {
 	Logger *log.Logger
 	DB *mongo.Database
+	UserHandler *api.UserHandler
 }
 
 func NewApplication() (*Application, error) {
@@ -23,15 +25,23 @@ func NewApplication() (*Application, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	// Object Stores will be here
+	userStore := &store.MongoDBUserStore{
+		MgDB: mgDB,
+	}
 
 	// Handlers will be here
-
+	userHandler := &api.UserHandler{
+		Logger: logger,
+		UserStore: userStore,
+	}
 	// Middleware will be here
 
 	app := &Application{
 		Logger: logger,
 		DB: mgDB,
+		UserHandler: userHandler,
 	}
 
 	return app, nil
