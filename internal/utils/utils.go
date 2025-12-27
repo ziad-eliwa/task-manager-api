@@ -3,6 +3,7 @@ package utils
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -36,10 +37,10 @@ func ReadIDParam(r *http.Request) (int64, error) {
 	return id, nil
 }
 
-func ReadUserName(r *http.Request) (string,error) {
-	userName := chi.URLParam(r, "user")
+func ReadParamString(r *http.Request, param string) (string,error) {
+	userName := chi.URLParam(r, param)
 	if userName == "" {
-		return "", errors.New("Invalid User Name")
+		return "", fmt.Errorf("Invalid Param %v",param)
 	}
 	return userName,nil
 }

@@ -18,7 +18,7 @@ func (uh *UserHandler) HandleCreateUser(w http.ResponseWriter, r *http.Request) 
 }
 
 func (uh *UserHandler) HandleGetUserByUsername(w http.ResponseWriter, r *http.Request) {
-	username, err := utils.ReadUserName(r)
+	username, err := utils.ReadParamString(r,utils.UsernameParam)
 	if err != nil {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Bad Request"})
 		uh.Logger.Printf("ERROR: ReadUserName from request: %v", err)
@@ -40,7 +40,10 @@ func (uh *UserHandler) HandleDeleteUserbyUsername(w http.ResponseWriter, r *http
 
 }
 func (uh *UserHandler) HandleUpdateUser(w http.ResponseWriter, r *http.Request) {}
-func (uh *UserHandler) HandleGetAllTasksByUsername(w http.ResponseWriter, r *http.Request) {}
+func (uh *UserHandler) HandleGetAllTasksByUsername(w http.ResponseWriter, r *http.Request) {
+	utils.WriteJSON(w,http.StatusAccepted,utils.Envelope{"Result":"Hello"})
+}
 func (uh *UserHandler) HandleDeleteTaskByID(w http.ResponseWriter, r *http.Request)        {}
 func (uh *UserHandler) HandleCreateTask(w http.ResponseWriter, r *http.Request)            {}
-func (uh *UserHandler) HandleUpdateTasks(w http.ResponseWriter, r *http.Request)           {}
+func (uh *UserHandler) HandleUpdateTask(w http.ResponseWriter, r *http.Request)           {}
+func (uh *UserHandler) HandleGetTaskByID(w http.ResponseWriter, r *http.Request)           {}
