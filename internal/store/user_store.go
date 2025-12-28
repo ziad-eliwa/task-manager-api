@@ -28,9 +28,9 @@ type UserStore interface {
 	DeleteUserByUsername(username string) (*User, error)
 	UpdateUserInfo(user *User) (*User, error)
 	GetAllTaskByUsername(username string) (any, error)
-	DeleteTaskbyID(taskID int, username string) (any, error)
+	DeleteTaskbyID(taskID int, username string) (*User, error)
 	GetTaskByID(taskID int, username string) (any, error)
-	UpdateTask(taskID int, username string) (any, error)
+	UpdateTask(user *User) (*User, error)
 }
 
 type MongoDBUserStore struct {
@@ -91,8 +91,14 @@ func (mgDB *MongoDBUserStore) UpdateUserInfo(user *User) (*User, error) {
 		{Key: "username", Value: user.Username},
 	}
 	replacement, err := json.Marshal(user)
+
+	if err != nil {
+		return nil, err
+	}
+
 	updatedUser := &User{}
-	err = mgDB.MgDB.Collection(utils.Usercollection).FindOneAndReplace(context.TODO(), filter, replacement).Decode(&updatedUser)
+	options := options.FindOneAndReplace().SetReturnDocument(options.After)
+	err = mgDB.MgDB.Collection(utils.Usercollection).FindOneAndReplace(context.TODO(), filter, replacement, options).Decode(&updatedUser)
 
 	if err != nil {
 		if err == mongo.ErrNoDocuments {
@@ -124,12 +130,51 @@ func (mgDB *MongoDBUserStore) GetAllTaskByUsername(username string) (any, error)
 	return result, nil
 }
 
-func (mgDB *MongoDBUserStore) DeleteTaskbyID(taskID int, username string) (any, error) {
-	return nil, nil
+func (mgDB *MongoDBUserStore) DeleteTaskbyID(taskID int, username string) (*User, error) {
+	filters := bson.D{
+		{Key: "username", Value: username},
+	}
+	update := bson.D{
+		{Key: "$pull", Value: bson.D{
+			{Key: "tasks", Value: bson.D{
+				{Key: "task_id", Value: taskID}},
+			},
+		},
+		}}
+
+	updatedUser := &User{}
+
+	err := mgDB.MgDB.Collection(utils.Usercollection).FindOneAndUpdate(context.TODO(), filters, update).Decode(&updatedUser)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return updatedUser, nil
 }
 
-func (mgDB *MongoDBUserStore) UpdateTask(taskID int, username string) (any, error) {
-	return nil, nil
+func (mgDB *MongoDBUserStore) UpdateTask(user *User) (*User, error) {
+	filters := bson.D{
+		{Key: "username", Value: user.Username},
+	}
+	
+	replacement, err := json.Marshal(user)
+	
+	if err != nil {
+		return nil, err
+	}
+
+	options := options.FindOneAndReplace().SetReturnDocument(options.After)
+
+	updatedUser := &User{}
+
+	err = mgDB.MgDB.Collection(utils.Usercollection).FindOneAndReplace(context.TODO(), filters, replacement, options).Decode(&updatedUser)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return updatedUser, err
 }
 
 func (mgDB *MongoDBUserStore) GetTaskByID(taskID int, username string) (any, error) {

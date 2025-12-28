@@ -33,13 +33,13 @@ func (uh *UserHandler) HandleGetUserByUsername(w http.ResponseWriter, r *http.Re
 		return
 	}
 
+	uh.Logger.Printf("The following user was retrieved %v" ,username)
 	err = utils.WriteJSON(w, http.StatusAccepted, utils.Envelope{"user": retrievedUser})
 	if err != nil {
 		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
 		uh.Logger.Printf("ERROR: WriteJSON: %v", err)
 		return
 	}
-	uh.Logger.Printf("Tasks were shown for user %v", username)
 }
 
 func (uh *UserHandler) HandleDeleteUserbyUsername(w http.ResponseWriter, r *http.Request) {
@@ -64,7 +64,7 @@ func (uh *UserHandler) HandleGetAllTasksByUsername(w http.ResponseWriter, r *htt
 		return
 	}
 
-	uh.Logger.Printf("Tasks were shown for user %v", username)
+	uh.Logger.Printf("Tasks were shown for user %v",username)
 	err = utils.WriteJSON(w,http.StatusAccepted,utils.Envelope{"tasks":Tasks})
 	if err != nil {
 		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
@@ -103,8 +103,8 @@ func (uh *UserHandler) HandleGetTaskByID(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	uh.Logger.Printf("Tasks were shown for user %v", username)
-	err = utils.WriteJSON(w,http.StatusAccepted,utils.Envelope{"tasks":Task})
+	uh.Logger.Printf("Task %v were shown for user %v",taskID, username)
+	err = utils.WriteJSON(w,http.StatusAccepted,utils.Envelope{"task":Task})
 	if err != nil {
 		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
 		uh.Logger.Printf("ERROR: WriteJSON: %v", err)
