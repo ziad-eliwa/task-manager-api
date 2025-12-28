@@ -44,16 +44,3 @@ func ReadParamString(r *http.Request, param string) (string,error) {
 	}
 	return userName,nil
 }
-
-/*
-db.Users.UpdateOne(
-	{username: "ziadeliwa"},
-	{$pull : {
-		tasks: {
-			task_id: 1
-		}
-	}}
-)
-
-
-*/
