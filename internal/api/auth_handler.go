@@ -1,8 +1,13 @@
 package api
 
-import "net/http"
+import (
+	"log"
+	"net/http"
+)
 
 type AuthHandler struct {
+	InfoLogger    *log.Logger
+	ErrorLogger    *log.Logger
 }
 
 func (ah *AuthHandler) HandleRegisterUser(w http.ResponseWriter, r *http.Request) {

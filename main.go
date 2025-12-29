@@ -4,7 +4,9 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"log"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/ziad-eliwa/task-manager-api/internal/app"
@@ -16,7 +18,11 @@ func main(){
 	flag.IntVar(&port, "port", 8080, "GO Backend Server Port")
 	flag.Parse()
 
-	app, err := app.NewApplication()
+
+	infoLogger := log.New(os.Stdout, "INFO\t", log.Ldate|log.Ltime)
+	errLogger := log.New(os.Stderr, "ERROR\t", log.Ldate|log.Ltime|log.Llongfile)
+	
+	app, err := app.NewApplication(infoLogger,errLogger)
 	if err != nil {
 		panic(err)
 	}	
@@ -32,9 +38,7 @@ func main(){
 	}
 	defer app.DB.Client().Disconnect(context.TODO())
 	
-	app.Logger.Printf("RUNNING: Server is running on port %v",port)
+	app.InfoLogger.Printf("Server is running on port %v",port)
 	err = server.ListenAndServe()
-	if err != nil {
-		app.Logger.Fatalf("ERROR: Listen and Serve: %v", err)
-	}
+	app.ErrLogger.Fatalf("Listen and Serve: %v", err)
 }

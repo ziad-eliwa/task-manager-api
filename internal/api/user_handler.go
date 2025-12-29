@@ -11,7 +11,8 @@ import (
 
 
 type UserHandler struct {
-	Logger    *log.Logger
+	InfoLogger    *log.Logger
+	ErrorLogger    *log.Logger
 	UserStore store.UserStore
 }
 
@@ -22,7 +23,7 @@ func (uh *UserHandler) HandleCreateUser(w http.ResponseWriter, r *http.Request) 
 
 	if err != nil {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Bad Request"})
-		uh.Logger.Printf("ERROR: Read User Struct from request: %v", err)
+		uh.ErrorLogger.Printf("Read User Struct from request: %v", err)
 		return
 	}
 
@@ -30,15 +31,15 @@ func (uh *UserHandler) HandleCreateUser(w http.ResponseWriter, r *http.Request) 
 
 	if err != nil {
 		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
-		uh.Logger.Printf("ERROR: CreateUser in UserStore: %v", err)
+		uh.ErrorLogger.Printf("CreateUser in UserStore: %v", err)
 		return
 	}
 
-	uh.Logger.Printf("SUCCESS: Added User Successfully %v", createdUser.Username)
+	uh.InfoLogger.Printf("Added User Successfully %v", createdUser.Username)
 	err = utils.WriteJSON(w, http.StatusCreated, utils.Envelope{"Created User": createdUser})
 	if err != nil {
 		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
-		uh.Logger.Printf("ERROR: Write JSON of new User: %v", err)
+		uh.ErrorLogger.Printf("Write JSON of new User: %v", err)
 		return
 	}
 }
@@ -47,7 +48,7 @@ func (uh * UserHandler)  HandleGetUserByUsername(w http.ResponseWriter, r *http.
 	username, err := utils.ReadParamString(r, utils.UsernameParam)
 	if err != nil {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Bad Request"})
-		uh.Logger.Printf("ERROR: ReadUserName from request: %v", err)
+		uh.ErrorLogger.Printf("ReadUserName from request: %v", err)
 		return
 	}
 
@@ -55,15 +56,15 @@ func (uh * UserHandler)  HandleGetUserByUsername(w http.ResponseWriter, r *http.
 
 	if err != nil {
 		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
-		uh.Logger.Printf("ERROR: Store GetUserByUserName: %v", err)
+		uh.ErrorLogger.Printf("Store GetUserByUserName: %v", err)
 		return
 	}
 
-	uh.Logger.Printf("SUCCESS: The following user was retrieved %v", username)
+	uh.InfoLogger.Printf("The following user was retrieved %v", username)
 	err = utils.WriteJSON(w, http.StatusAccepted, utils.Envelope{"user": retrievedUser})
 	if err != nil {
 		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
-		uh.Logger.Printf("ERROR: WriteJSON: %v", err)
+		uh.ErrorLogger.Printf("WriteJSON: %v", err)
 		return
 	}
 }
@@ -72,7 +73,7 @@ func (uh * UserHandler) HandleDeleteUserbyUsername(w http.ResponseWriter, r *htt
 	username, err := utils.ReadParamString(r, utils.UsernameParam)
 	if err != nil {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Invalid Username"})
-		uh.Logger.Printf("ERROR: ReadParamString: %v", err)
+		uh.ErrorLogger.Printf("ReadParamString: %v", err)
 		return
 	}
 
@@ -80,16 +81,16 @@ func (uh * UserHandler) HandleDeleteUserbyUsername(w http.ResponseWriter, r *htt
 
 	if err != nil {
 		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
-		uh.Logger.Printf("ERROR: Store DeleteUserByUsername: %v", err)
+		uh.ErrorLogger.Printf("Store DeleteUserByUsername: %v", err)
 		return
 	}
 
-	uh.Logger.Printf("SUCCESS: The following user was deleted %v", username)
+	uh.InfoLogger.Printf("The following user was deleted %v", username)
 	err = utils.WriteJSON(w, http.StatusAccepted, utils.Envelope{"user": deletedUser})
 
 	if err != nil {
 		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
-		uh.Logger.Printf("ERROR: WriteJSON: %v", err)
+		uh.ErrorLogger.Printf("WriteJSON: %v", err)
 		return
 	}
 }
@@ -99,7 +100,7 @@ func (uh * UserHandler) HandleUpdateUser(w http.ResponseWriter, r *http.Request)
 
 	if err != nil {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Invalid Username"})
-		uh.Logger.Printf("ERROR: ReadParamString: %v", err)
+		uh.ErrorLogger.Printf("ReadParamString: %v", err)
 		return
 	}
 
@@ -108,28 +109,28 @@ func (uh * UserHandler) HandleUpdateUser(w http.ResponseWriter, r *http.Request)
 
 	if err != nil {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Bad Request"})
-		uh.Logger.Printf("ERROR: Read User Struct from request: %v", err)
+		uh.ErrorLogger.Printf("Read User Struct from request: %v", err)
 		return
 	}
 
 	if user.Username != username {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Username does not Match"})
-		uh.Logger.Printf("ERROR: Username Mismatch in the request")
+		uh.ErrorLogger.Printf("Username Mismatch in the request")
 		return
 	}
 	updatedUser, err := uh.UserStore.UpdateUserInfo(user)
 
 	if err != nil {
 		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
-		uh.Logger.Printf("ERROR: Store DeleteUserByUsername: %v", err)
+		uh.ErrorLogger.Printf("Store DeleteUserByUsername: %v", err)
 		return
 	}
 
-	uh.Logger.Printf("SUCCESS: The following user was updated. %v", username)
+	uh.InfoLogger.Printf("The following user was updated. %v", username)
 	err = utils.WriteJSON(w, http.StatusAccepted, utils.Envelope{"user": updatedUser})
 	if err != nil {
 		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
-		uh.Logger.Printf("ERROR: WriteJSON: %v", err)
+		uh.ErrorLogger.Printf("WriteJSON: %v", err)
 		return
 	}
 }

@@ -31,6 +31,17 @@ func GetUser(r *http.Request) (*store.User, error) {
 }
 
 // Reading JWT happens here
+func (um *UserMiddleware) SecureHeader(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' fonts.googleapis.com; font-src fonts.gstatic.com")
+		w.Header().Set("Referrer-Policy", "origin-when-cross-origin")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "deny")
+		w.Header().Set("X-XSS-Protection", "0")
+
+		next.ServeHTTP(w,r)
+	})
+}
 func (um *UserMiddleware) Authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 
@@ -47,14 +58,14 @@ func (um *UserMiddleware) RequireUser(next http.HandlerFunc) http.HandlerFunc {
 
 		if user == store.AnonymousUser {
 			utils.WriteJSON(w, http.StatusUnauthorized, utils.Envelope{"error": "you must be logged in to access this route"})
-			return 
+			return
 		}
 
 		next.ServeHTTP(w, r)
 	})
 }
 
-func (um *UserMiddleware) RequireAnonymousUser(next http.HandlerFunc) http.HandlerFunc{
+func (um *UserMiddleware) RequireAnonymousUser(next http.HandlerFunc) http.HandlerFunc {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, err := GetUser(r)
 
@@ -64,7 +75,7 @@ func (um *UserMiddleware) RequireAnonymousUser(next http.HandlerFunc) http.Handl
 
 		if user != store.AnonymousUser {
 			utils.WriteJSON(w, http.StatusUnauthorized, utils.Envelope{"error": "you are already logged in"})
-			return 
+			return
 		}
 
 		next.ServeHTTP(w, r)

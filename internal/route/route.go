@@ -8,7 +8,8 @@ import (
 func SetupRoutes(app *app.Application) *chi.Mux {
 	r := chi.NewRouter()
 	r.Get("/checkhealth", app.CheckHealth)
-
+	r.Use(app.Middleware.SecureHeader)
+	
 	r.Group(func(r chi.Router) {
 		r.Use(app.Middleware.Authenticate)
 		

@@ -3,8 +3,6 @@ package app
 import (
 	"log"
 	"net/http"
-	"os"
-
 	"github.com/ziad-eliwa/task-manager-api/internal/api"
 	"github.com/ziad-eliwa/task-manager-api/internal/middleware"
 	"github.com/ziad-eliwa/task-manager-api/internal/store"
@@ -13,7 +11,8 @@ import (
 )
 
 type Application struct {
-	Logger *log.Logger
+	InfoLogger *log.Logger
+	ErrLogger *log.Logger
 	DB *mongo.Database
 	UserHandler *api.UserHandler
 	TaskHandler *api.TaskHandler
@@ -21,10 +20,7 @@ type Application struct {
 	Middleware 	*middleware.UserMiddleware
 }
 
-func NewApplication() (*Application, error) {
-
-	logger := log.New(os.Stdout, "", log.Ldate|log.Ltime)
-	
+func NewApplication(infoLogger, errLogger*log.Logger) (*Application, error) {
 	mgDB ,err := store.OpenMongoDB()
 
 	if err != nil {
@@ -42,19 +38,25 @@ func NewApplication() (*Application, error) {
 
 	// Handlers will be here
 	userHandler := &api.UserHandler{
-		Logger: logger,
+		InfoLogger: infoLogger,
+		ErrorLogger: errLogger,
 		UserStore: userStore,
 	}
 	taskHandler := &api.TaskHandler{
-		Logger: logger,
+		InfoLogger: infoLogger,
+		ErrorLogger: errLogger,
 		TaskStore: taskStore,
 	}
-	authHandler := &api.AuthHandler{}
+	authHandler := &api.AuthHandler{
+		InfoLogger: infoLogger,
+		ErrorLogger: errLogger,
+	}
 
 	// Middleware will be here
 
 	app := &Application{
-		Logger: logger,
+		InfoLogger: infoLogger,
+		ErrLogger: errLogger,
 		DB: mgDB,
 		UserHandler: userHandler,
 		TaskHandler: taskHandler,
@@ -65,10 +67,10 @@ func NewApplication() (*Application, error) {
 }
 
 func (app *Application) CheckHealth(w http.ResponseWriter, r *http.Request) {
-	app.Logger.Println("CHECK HEALTH: status is available.")
+	app.InfoLogger.Println("CHECK HEALTH: status is available.")
 }
 
 func (app *Application) HandleUnknownURL(w http.ResponseWriter, r *http.Request) {
-	app.Logger.Println("PAGE NOT FOUND: 404")
+	app.ErrLogger.Println("PAGE NOT FOUND: 404")
 	utils.WriteJSON(w,http.StatusNotFound,utils.Envelope{"Error":"Page Not Found 404"})
 }
