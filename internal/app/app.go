@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/ziad-eliwa/task-manager-api/internal/api"
+	"github.com/ziad-eliwa/task-manager-api/internal/middleware"
 	"github.com/ziad-eliwa/task-manager-api/internal/store"
 	"github.com/ziad-eliwa/task-manager-api/internal/utils"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -15,6 +16,9 @@ type Application struct {
 	Logger *log.Logger
 	DB *mongo.Database
 	UserHandler *api.UserHandler
+	TaskHandler *api.TaskHandler
+	AuthHandler *api.AuthHandler
+	Middleware 	*middleware.UserMiddleware
 }
 
 func NewApplication() (*Application, error) {
@@ -31,18 +35,30 @@ func NewApplication() (*Application, error) {
 	userStore := &store.MongoDBUserStore{
 		MgDB: mgDB,
 	}
+	taskStore := &store.MongoDBTaskStore{
+		MgDB: mgDB,
+	}
+
 
 	// Handlers will be here
 	userHandler := &api.UserHandler{
 		Logger: logger,
 		UserStore: userStore,
 	}
+	taskHandler := &api.TaskHandler{
+		Logger: logger,
+		TaskStore: taskStore,
+	}
+	authHandler := &api.AuthHandler{}
+
 	// Middleware will be here
 
 	app := &Application{
 		Logger: logger,
 		DB: mgDB,
 		UserHandler: userHandler,
+		TaskHandler: taskHandler,
+		AuthHandler: authHandler,
 	}
 
 	return app, nil
