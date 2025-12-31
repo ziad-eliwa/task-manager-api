@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/ziad-eliwa/task-manager-api/internal/pkg/hashing"
 	"github.com/ziad-eliwa/task-manager-api/internal/utils"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -13,13 +14,13 @@ import (
 )
 
 type User struct {
-	Username       string    `bson:"username" json:"username,omitempty"`
-	HashedPassword string    `bson:"password" json:"-"`
-	FullName       string    `bson:"full_name" json:"full_name,omitempty"`
-	CreatedAt      time.Time `bson:"created_at" json:"created_at"`
-	UpdatedAt      time.Time `bson:"updated_at" json:"updated_at"`
-	EmailAddress   string    `bson:"email_address" json:"email_address,omitempty"`
-	Tasks          []Task    `bson:"tasks" json:"tasks"`
+	Username       string           `bson:"username" json:"username,omitempty"`
+	HashedPassword hashing.Password `bson:"password" json:"-"`
+	FullName       string           `bson:"full_name" json:"full_name,omitempty"`
+	CreatedAt      string   `bson:"created_at" json:"created_at"`
+	UpdatedAt      string   `bson:"updated_at" json:"updated_at"`
+	EmailAddress   string           `bson:"email_address" json:"email_address,omitempty"`
+	Tasks          []Task           `bson:"tasks" json:"tasks"`
 }
 
 type UserStore interface {
@@ -50,21 +51,20 @@ func (mgDB *MongoDBUserStore) GetUserByUsername(username string) (*User, error) 
 			return nil, err
 		}
 	}
+
 	return result, nil
 }
 
 func (mgDB *MongoDBUserStore) CreateUser(user *User) (*User, error) {
-	js, err := json.Marshal(user)
+	user.CreatedAt = time.Now().Format(time.DateTime)
+	user.UpdatedAt = time.Now().Format(time.DateTime)
 
-	if err != nil {
+	createdUser, err := mgDB.MgDB.Collection(utils.Usercollection).InsertOne(context.TODO(), user)
+
+	if err != nil || createdUser.Acknowledged == false {
 		return nil, err
 	}
 
-	createdUser, err := mgDB.MgDB.Collection(utils.Usercollection).InsertOne(context.TODO(), js)
-
-	if err != nil || createdUser.Acknowledged == false || createdUser.InsertedID == 0 {
-		return nil, err
-	}
 
 	return user, nil
 }
@@ -105,6 +105,6 @@ func (mgDB *MongoDBUserStore) UpdateUserInfo(user *User) (*User, error) {
 		}
 		return nil, err
 	}
-
+	updatedUser.UpdatedAt = time.Now().Format(time.DateTime)
 	return updatedUser, nil
 }

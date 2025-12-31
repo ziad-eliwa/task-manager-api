@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/ziad-eliwa/task-manager-api/internal/middleware"
 	"github.com/ziad-eliwa/task-manager-api/internal/store"
 	"github.com/ziad-eliwa/task-manager-api/internal/utils"
 )
@@ -16,13 +17,14 @@ type TaskHandler struct {
 }
 
 func (th *TaskHandler) HandleGetAllTasksByUsername(w http.ResponseWriter, r *http.Request) {
-	username, err := utils.ReadParamString(r, utils.UsernameParam)
+	username, err := middleware.GetUser(r)
+
 	if err != nil {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Invalid Username"})
-		th.ErrorLogger.Printf("ReadParamString: %v", err)
-		return
+		th.ErrorLogger.Printf("Get User from Context: %v", err)
+		return	
 	}
-
+	
 	Tasks, err := th.TaskStore.GetAllTaskByUsername(username)
 
 	if err != nil {
@@ -41,11 +43,12 @@ func (th *TaskHandler) HandleGetAllTasksByUsername(w http.ResponseWriter, r *htt
 }
 
 func (th *TaskHandler) HandleDeleteTaskByID(w http.ResponseWriter, r *http.Request) {
-	username, err := utils.ReadParamString(r, utils.UsernameParam)
+	username, err := middleware.GetUser(r)
+
 	if err != nil {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Invalid Username"})
-		th.ErrorLogger.Printf("ReadParamString: %v", err)
-		return
+		th.ErrorLogger.Printf("Get User from Context: %v", err)
+		return	
 	}
 
 	taskID, err := utils.ReadIDParam(r)
@@ -74,11 +77,11 @@ func (th *TaskHandler) HandleDeleteTaskByID(w http.ResponseWriter, r *http.Reque
 }
 
 func (th *TaskHandler) HandleCreateTask(w http.ResponseWriter, r *http.Request) {
-	username, err := utils.ReadParamString(r, utils.UsernameParam)
+	username, err := middleware.GetUser(r)
 	if err != nil {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Invalid Username"})
-		th.ErrorLogger.Printf("ReadParamString: %v", err)
-		return
+		th.ErrorLogger.Printf("Get User from Context: %v", err)
+		return	
 	}
 
 	newTask := &store.Task{}
@@ -108,11 +111,11 @@ func (th *TaskHandler) HandleCreateTask(w http.ResponseWriter, r *http.Request) 
 }
 
 func (th *TaskHandler) HandleUpdateTask(w http.ResponseWriter, r *http.Request) {
-	username, err := utils.ReadParamString(r, utils.UsernameParam)
+	username, err := middleware.GetUser(r)
 	if err != nil {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Invalid Username"})
-		th.ErrorLogger.Printf("ReadParamString: %v", err)
-		return
+		th.ErrorLogger.Printf("Get User from Context: %v", err)
+		return	
 	}
 
 	newTask := &store.Task{}
@@ -143,13 +146,14 @@ func (th *TaskHandler) HandleUpdateTask(w http.ResponseWriter, r *http.Request) 
 
 // Tasks
 func (th *TaskHandler) HandleGetTaskByID(w http.ResponseWriter, r *http.Request) {
-	taskID, err := utils.ReadIDParam(r)
+	username, err := middleware.GetUser(r)
 	if err != nil {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Invalid Username"})
-		th.ErrorLogger.Printf("ReadParamString: %v", err)
-		return
+		th.ErrorLogger.Printf("Get User from Context: %v", err)
+		return	
 	}
-	username, err := utils.ReadParamString(r, utils.UsernameParam)
+
+	taskID, err := utils.ReadIDParam(r)
 	if err != nil {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Invalid Username"})
 		th.ErrorLogger.Printf("ReadParamString: %v", err)

@@ -3,6 +3,7 @@ package app
 import (
 	"log"
 	"net/http"
+
 	"github.com/ziad-eliwa/task-manager-api/internal/api"
 	"github.com/ziad-eliwa/task-manager-api/internal/middleware"
 	"github.com/ziad-eliwa/task-manager-api/internal/store"
@@ -26,7 +27,8 @@ func NewApplication(infoLogger, errLogger*log.Logger) (*Application, error) {
 	if err != nil {
 		return nil, err
 	}
-
+	
+	secretKey,expiry := utils.GetJWTInfo()
 	// Object Stores will be here
 	userStore := &store.MongoDBUserStore{
 		MgDB: mgDB,
@@ -34,7 +36,11 @@ func NewApplication(infoLogger, errLogger*log.Logger) (*Application, error) {
 	taskStore := &store.MongoDBTaskStore{
 		MgDB: mgDB,
 	}
-
+	authService := &store.AuthService {
+		UserStore: userStore,
+		AccessTokenTTL: expiry,
+		JwtSecret: secretKey,
+	}
 
 	// Handlers will be here
 	userHandler := &api.UserHandler{
@@ -50,9 +56,16 @@ func NewApplication(infoLogger, errLogger*log.Logger) (*Application, error) {
 	authHandler := &api.AuthHandler{
 		InfoLogger: infoLogger,
 		ErrorLogger: errLogger,
+		AuthService: *authService,
 	}
 
 	// Middleware will be here
+
+	Middleware := &middleware.UserMiddleware{
+		UserStore: userStore,
+		AuthService: authService,
+		ErrLogger: errLogger,
+	}
 
 	app := &Application{
 		InfoLogger: infoLogger,
@@ -61,6 +74,7 @@ func NewApplication(infoLogger, errLogger*log.Logger) (*Application, error) {
 		UserHandler: userHandler,
 		TaskHandler: taskHandler,
 		AuthHandler: authHandler,
+		Middleware: Middleware,
 	}
 
 	return app, nil

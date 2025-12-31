@@ -7,15 +7,13 @@ import (
 
 func SetupRoutes(app *app.Application) *chi.Mux {
 	r := chi.NewRouter()
+	// r.Use(app.Middleware.SecureHeader)
 	r.Get("/checkhealth", app.CheckHealth)
-	r.Use(app.Middleware.SecureHeader)
+	r.Post("/register", app.AuthHandler.HandleRegisterUser)
+	r.Post("/login", app.AuthHandler.HandleLoginUser)
 	
 	r.Group(func(r chi.Router) {
 		r.Use(app.Middleware.Authenticate)
-		
-		r.Get("/", app.Middleware.RequireAnonymousUser(app.CheckHealth))
-		r.Get("/login", app.Middleware.RequireAnonymousUser(app.AuthHandler.HandleLoginUser))
-		r.Get("/register", app.Middleware.RequireAnonymousUser(app.AuthHandler.HandleRegisterUser))
 
 		r.Route("/{username}", func(r chi.Router) {
 			r.Get("/", app.Middleware.RequireUser(app.UserHandler.HandleGetUserByUsername))
@@ -42,18 +40,3 @@ func SetupRoutes(app *app.Application) *chi.Mux {
 	r.NotFound(app.HandleUnknownURL)
 	return r
 }
-
-// TO DO List
-/*
-	Implement Stores -> Done
-	Implement Handlers -> Done
-	Implement Middleware
-	Implement Authentication/Tokens and more
-	Add Login/Register
-	STOP THE PROJECT HERE
-
-	Additions
-	Implement Habit Tracker Store => Handlers => Routes
-	Implement Docker Container
-	Implement Notifications Service
-*/

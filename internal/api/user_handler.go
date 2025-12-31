@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/ziad-eliwa/task-manager-api/internal/middleware"
 	"github.com/ziad-eliwa/task-manager-api/internal/store"
 	"github.com/ziad-eliwa/task-manager-api/internal/utils"
 )
@@ -16,40 +17,13 @@ type UserHandler struct {
 	UserStore store.UserStore
 }
 
-
-func (uh *UserHandler) HandleCreateUser(w http.ResponseWriter, r *http.Request) {
-	createdUser := &store.User{}
-	err := json.NewDecoder(r.Body).Decode(&createdUser)
-
-	if err != nil {
-		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Bad Request"})
-		uh.ErrorLogger.Printf("Read User Struct from request: %v", err)
-		return
-	}
-
-	createdUser, err = uh.UserStore.CreateUser(createdUser)
-
-	if err != nil {
-		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
-		uh.ErrorLogger.Printf("CreateUser in UserStore: %v", err)
-		return
-	}
-
-	uh.InfoLogger.Printf("Added User Successfully %v", createdUser.Username)
-	err = utils.WriteJSON(w, http.StatusCreated, utils.Envelope{"Created User": createdUser})
-	if err != nil {
-		utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "Internal Server Error"})
-		uh.ErrorLogger.Printf("Write JSON of new User: %v", err)
-		return
-	}
-}
-
 func (uh * UserHandler)  HandleGetUserByUsername(w http.ResponseWriter, r *http.Request) {
-	username, err := utils.ReadParamString(r, utils.UsernameParam)
+	username, err := middleware.GetUser(r)
+
 	if err != nil {
-		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Bad Request"})
-		uh.ErrorLogger.Printf("ReadUserName from request: %v", err)
-		return
+		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Invalid Username"})
+		uh.ErrorLogger.Printf("Get User from Context: %v", err)
+		return	
 	}
 
 	retrievedUser, err := uh.UserStore.GetUserByUsername(username)
@@ -70,11 +44,12 @@ func (uh * UserHandler)  HandleGetUserByUsername(w http.ResponseWriter, r *http.
 }
 
 func (uh * UserHandler) HandleDeleteUserbyUsername(w http.ResponseWriter, r *http.Request) {
-	username, err := utils.ReadParamString(r, utils.UsernameParam)
+	username, err := middleware.GetUser(r)
+
 	if err != nil {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Invalid Username"})
-		uh.ErrorLogger.Printf("ReadParamString: %v", err)
-		return
+		uh.ErrorLogger.Printf("Get User from Context: %v", err)
+		return	
 	}
 
 	deletedUser, err := uh.UserStore.DeleteUserByUsername(username)
@@ -96,12 +71,12 @@ func (uh * UserHandler) HandleDeleteUserbyUsername(w http.ResponseWriter, r *htt
 }
 
 func (uh * UserHandler) HandleUpdateUser(w http.ResponseWriter, r *http.Request) {
-	username, err := utils.ReadParamString(r, utils.UsernameParam)
+	username, err := middleware.GetUser(r)
 
 	if err != nil {
 		utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "Invalid Username"})
-		uh.ErrorLogger.Printf("ReadParamString: %v", err)
-		return
+		uh.ErrorLogger.Printf("Get User from Context: %v", err)
+		return	
 	}
 
 	user := &store.User{}
